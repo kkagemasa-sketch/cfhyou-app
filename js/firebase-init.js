@@ -13,8 +13,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
   initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
+  memoryLocalCache,
   collection,
   doc,
   getDoc,
@@ -60,12 +59,16 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const storage = getStorage(app);
 
-// Firestoreをオフライン永続化付きで初期化（ネット切断時もキャッシュから動作）
+// ★ v661: Firestore のキャッシュは「メモリだけ」にする（端末の保存領域に残さない）。
+//   以前は persistentLocalCache + persistentMultipleTabManager（複数タブ共有キャッシュ）だったが、
+//   SDK 10.12.0 のこの方式は、タブを複数開いたり更新直後に新旧のタブが混ざったりすると
+//   「FIRESTORE (10.12.0) INTERNAL ASSERTION FAILED: Unexpected state」で止まり、
+//   以後そのタブでは名簿登録・同期・マンション読込がすべて失敗していた（2026-11-06・11-26に発生）。
+//   マンション一覧は housing.js が localStorage に、CF表データはアプリ自身が端末内に保存しているので、
+//   Firestore 側のキャッシュを持たなくても使い勝手は変わらない。
 let db;
 try {
-  db = initializeFirestore(app, {
-    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
-  });
+  db = initializeFirestore(app, { localCache: memoryLocalCache() });
 } catch (e) {
   // 既に初期化済みの場合はフォールバック
   console.warn('Firestore persistence init failed, using default:', e);
