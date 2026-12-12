@@ -598,8 +598,12 @@ function _restoreDynamic(d){
     if(_ctEl) _ctEl.value = d.costOtherText;
     try{ localStorage.setItem('cf_cost_other_text', d.costOtherText); }catch(e){}
   }
-  // 諸費用タイプ復元（cost-type hidden に保存されている場合）
-  const _costTypeVal=d.fields?.['cost-type'];
+  // 諸費用タイプ復元
+  // ★ 2026-12-12 バグ修正: ここに渡されるのは保存データの dynamic 部分で fields を持たないため、
+  //   以前は d.fields が常に無く setCostType が呼ばれていなかった。その結果、ボタンの表示（現金/ローン組込み/その他）が
+  //   前に開いていたCF表のまま残り、「CF表2でローン組込みを押すとCF表1もローン組込みになる」ように見えていた。
+  //   hidden の値は _applyData で復元済みなので、その値でボタン表示を合わせる。
+  const _costTypeVal=d.fields?.['cost-type']||document.getElementById('cost-type')?.value;
   if(_costTypeVal && typeof setCostType==='function') setCostType(_costTypeVal);
   // 引越「その他」の自由記述を復元
   if(typeof d.moveOtherText==='string'){
@@ -608,7 +612,7 @@ function _restoreDynamic(d){
     try{ localStorage.setItem('cf_move_other_text', d.moveOtherText); }catch(e){}
   }
   // 引越タイプ復元
-  const _moveTypeVal=d.fields?.['move-type'];
+  const _moveTypeVal=d.fields?.['move-type']||document.getElementById('move-type')?.value; // 諸費用と同じ理由（引越の自己資金/その他ボタン）
   if(_moveTypeVal && typeof setMoveType==='function') setMoveType(_moveTypeVal);
   // 繰上返済シミュレーションの入力行を復元
   ['s','h','w'].forEach(o=>{
@@ -1291,6 +1295,9 @@ function _resetSheetState(){
   // ★ 2026-10-29: 白紙化で消し忘れていた3つ（前のお客様の値が新しいCF表に残っていた）
   //  1) 頭金の出どころ（自己資金/贈与/その他）の選択
   if(typeof setDownType==='function')setDownType('own');
+  //  ★ 2026-12-12: 諸費用（現金/ローン組込み/その他）と引越（自己資金/その他）のボタン表示も既定に戻す
+  if(typeof setCostType==='function')setCostType('cash');
+  if(typeof setMoveType==='function')setMoveType('own');
   //  2) 頭金・諸費用・引越「その他」の自由記述（入力欄＋ブラウザ保存。CF表の表示はブラウザ保存を読む）
   [['down-other-text','cf_down_other_text'],['cost-other-text','cf_cost_other_text'],['move-other-text','cf_move_other_text']].forEach(([id,key])=>{
     const el=$(id); if(el)el.value='';
