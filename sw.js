@@ -1,5 +1,5 @@
 // Service Worker — PWAインストール用
-const CACHE_NAME = 'cf-app-v662';
+const CACHE_NAME = 'cf-app-v663';
 const ASSETS = [
   './',
   './index.html',

@@ -424,9 +424,9 @@ function _restoreDynamic(d){
   // 金利ステップ
   if($('rate-cont'))$('rate-cont').innerHTML=''; rCnt=0; if($('btn-add-rate'))$('btn-add-rate').style.display='';
   (d.rateSteps||[]).forEach(s=>{
-    addRate();
-    if($(`rsf-${rCnt}`))$(`rsf-${rCnt}`).value=s.from;
-    if($(`rsr-${rCnt}`))$(`rsr-${rCnt}`).value=s.rate;
+    const _rid=addRate(); if(!_rid)return;
+    if($(`rsf-${_rid}`))$(`rsf-${_rid}`).value=s.from;
+    if($(`rsr-${_rid}`))$(`rsr-${_rid}`).value=s.rate;
   });
   // ペアローン段階金利
   ['h','w'].forEach(p=>{
@@ -434,8 +434,7 @@ function _restoreDynamic(d){
     if(p==='h')rHCnt=0;else rWCnt=0;
     if($(`btn-add-rate-${p}`))$(`btn-add-rate-${p}`).style.display='';
     (d[`rateSteps${p==='h'?'H':'W'}`]||[]).forEach(s=>{
-      addPairRate(p);
-      const cnt=p==='h'?rHCnt:rWCnt;
+      const cnt=addPairRate(p); if(!cnt)return;
       if($(`rsf-${p}-${cnt}`))$(`rsf-${p}-${cnt}`).value=s.from;
       if($(`rsr-${p}-${cnt}`))$(`rsr-${p}-${cnt}`).value=s.rate;
     });
@@ -1266,9 +1265,9 @@ function _resetSheetState(){
   repairCnt=0;
   // 金利ステップ
   if($('rate-cont'))$('rate-cont').innerHTML='';
-  rCnt=0;
+  rCnt=0; if($('btn-add-rate'))$('btn-add-rate').style.display='';
   // ペアローン金利ステップ
-  ['h','w'].forEach(p=>{if($(`rate-${p}-cont`))$(`rate-${p}-cont`).innerHTML='';});
+  ['h','w'].forEach(p=>{if($(`rate-${p}-cont`))$(`rate-${p}-cont`).innerHTML='';if($(`btn-add-rate-${p}`))$(`btn-add-rate-${p}`).style.display='';});
   rHCnt=0;rWCnt=0;
 
   // フラグリセット

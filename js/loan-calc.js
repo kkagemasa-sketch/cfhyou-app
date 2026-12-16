@@ -29,25 +29,48 @@ function syncRateBase(){
   const d=document.getElementById('rate-base-dummy');
   if(d)d.value=v;
 }
+// ── 金利変更の行（単独ローン）──
+// ★ 行の番号は「今ある行の最大+1」で振る（v663）。
+//   以前は件数(rCnt)で振っていたため、途中の行を × で消してから足すと同じ番号の行が2つでき、
+//   新しい行に入れた金利が読まれなかった（先にある同じ番号の行の値が使われた）。
+function _rateRows(p){return [...document.querySelectorAll(p?`#rate-${p}-cont > div[id^="rs-${p}-"]`:'#rate-cont > div[id^="rs-"]')]}
+function _rateRowNo(el){return parseInt(el.id.split('-').pop())||0}
+// 行の並びに合わせて「変更1・変更2…」の見出しと「＋追加」ボタンの表示をそろえる
+function _syncRateUI(p){
+  const rows=_rateRows(p);
+  rows.forEach((el,i)=>{const l=el.querySelector('.dlbl');if(l)l.textContent=`変更${i+1}`;});
+  const btn=$(p?`btn-add-rate-${p}`:'btn-add-rate');
+  if(btn)btn.style.display=rows.length>=5?'none':'';
+  if(p==='h')rHCnt=rows.length;else if(p==='w')rWCnt=rows.length;else rCnt=rows.length;
+}
+// 「＋金利変更を追加」「×」を押したとき用: すぐCF表を計算し直し、自動保存もかける
+//   （以前は押しただけではCF表が変わらず、ほかの欄を触るまで古い数字のままだった）
+function rateStepChanged(){
+  if(typeof live==='function')live();
+  if(typeof scheduleAutoSave==='function')scheduleAutoSave();
+}
 function addRate(){
-  if(rCnt>=5){alert('最大5回まで');return}
-  rCnt++;const id=rCnt;
+  const rows=_rateRows();
+  if(rows.length>=5){alert('最大5回まで');return 0}
+  const id=rows.reduce((m,el)=>Math.max(m,_rateRowNo(el)),0)+1;
   const el=document.createElement('div');el.id=`rs-${id}`;el.className='drow drow-4';
-  // 前の段階の金利+1%をデフォルト値にする
+  // 前の段階（一番下の行）の金利+1%・開始年+5年をデフォルト値にする
+  const lastNo=rows.length?_rateRowNo(rows[rows.length-1]):0;
   let prevRate=fv('rate-base');
-  const prevEl=document.getElementById(`rsr-${id-1}`);
+  const prevEl=lastNo?document.getElementById(`rsr-${lastNo}`):null;
   if(prevEl)prevRate=parseFloat(prevEl.value)||prevRate;
   const newRate=(prevRate+1).toFixed(2);
-  const prevFrom=id>1?parseInt(document.getElementById(`rsf-${id-1}`)?.value)||11:0;
-  const newFrom=id===1?11:prevFrom+5;
-  el.innerHTML=`<span class="dlbl" style="color:var(--amber)">変更${id}</span>
-    <div class="suf"><input class="inp" id="rsf-${id}" onfocus="scrollToCFRow('lRep')" onblur="cfRowBlur()" type="number" value="${newFrom}" min="1" max="50" oninput="live()" class="inp age-inp"><span class="sl">年目〜</span></div>
-    <div class="suf"><input class="inp" id="rsr-${id}" onfocus="scrollToCFRow('lRep')" onblur="cfRowBlur()" type="number" value="${newRate}" min="0" max="15" step="0.01" oninput="live()" class="inp amt-inp"><span class="sl">%</span></div>
-    <button class="btn-rm" onclick="rmRate(${id})">×</button>`;
+  const prevFrom=lastNo?parseInt(document.getElementById(`rsf-${lastNo}`)?.value)||11:0;
+  const newFrom=lastNo?prevFrom+5:11;
+  el.innerHTML=`<span class="dlbl" style="color:var(--amber)">変更${rows.length+1}</span>
+    <div class="suf"><input class="inp age-inp" id="rsf-${id}" onfocus="scrollToCFRow('lRep')" onblur="cfRowBlur()" type="number" value="${newFrom}" min="1" max="50" oninput="live()"><span class="sl">年目〜</span></div>
+    <div class="suf"><input class="inp amt-inp" id="rsr-${id}" onfocus="scrollToCFRow('lRep')" onblur="cfRowBlur()" type="number" value="${newRate}" min="0" max="15" step="0.01" oninput="live()"><span class="sl">%</span></div>
+    <button class="btn-rm" onclick="rmRate(${id});rateStepChanged()">×</button>`;
   $('rate-cont').appendChild(el);
-  if(rCnt>=5)$('btn-add-rate').style.display='none';
+  _syncRateUI();
+  return id;
 }
-function rmRate(id){$(`rs-${id}`)?.remove();rCnt--;$('btn-add-rate').style.display=''}
+function rmRate(id){$(`rs-${id}`)?.remove();_syncRateUI()}
 function getRates(){
   const s=[{from:0,rate:fv('rate-base')}];
   document.querySelectorAll('[id^="rsf-"]').forEach(el=>{
@@ -64,25 +87,26 @@ function effRate(yr,rates){let r=rates[0]?.rate??0.5;for(const s of rates)if(yr>
 // ── ペアローン段階金利 ──
 let rHCnt=0, rWCnt=0;
 function addPairRate(p){
-  const cnt=p==='h'?rHCnt:rWCnt;
-  if(cnt>=5){alert('最大5回まで');return}
-  if(p==='h')rHCnt++;else rWCnt++;
-  const id=p==='h'?rHCnt:rWCnt;
+  const rows=_rateRows(p);
+  if(rows.length>=5){alert('最大5回まで');return 0}
+  const id=rows.reduce((m,el)=>Math.max(m,_rateRowNo(el)),0)+1;
   const el=document.createElement('div');el.id=`rs-${p}-${id}`;el.className='drow drow-4';
+  const lastNo=rows.length?_rateRowNo(rows[rows.length-1]):0;
   let prevRate=fv(`rate-${p}-base`);
-  const prevEl=document.getElementById(`rsr-${p}-${id-1}`);
+  const prevEl=lastNo?document.getElementById(`rsr-${p}-${lastNo}`):null;
   if(prevEl)prevRate=parseFloat(prevEl.value)||prevRate;
   const newRate=(prevRate+1).toFixed(2);
-  const prevFrom=id>1?parseInt(document.getElementById(`rsf-${p}-${id-1}`)?.value)||11:0;
-  const newFrom=id===1?11:prevFrom+5;
-  el.innerHTML=`<span class="dlbl" style="color:var(--amber)">変更${id}</span>
-    <div class="suf"><input class="inp" id="rsf-${p}-${id}" onfocus="scrollToCFRow('lRep')" onblur="cfRowBlur()" type="number" value="${newFrom}" min="1" max="50" oninput="live()" class="inp age-inp"><span class="sl">年目〜</span></div>
-    <div class="suf"><input class="inp" id="rsr-${p}-${id}" onfocus="scrollToCFRow('lRep')" onblur="cfRowBlur()" type="number" value="${newRate}" min="0" max="15" step="0.01" oninput="live()" class="inp amt-inp"><span class="sl">%</span></div>
-    <button class="btn-rm" onclick="rmPairRate('${p}',${id})">×</button>`;
+  const prevFrom=lastNo?parseInt(document.getElementById(`rsf-${p}-${lastNo}`)?.value)||11:0;
+  const newFrom=lastNo?prevFrom+5:11;
+  el.innerHTML=`<span class="dlbl" style="color:var(--amber)">変更${rows.length+1}</span>
+    <div class="suf"><input class="inp age-inp" id="rsf-${p}-${id}" onfocus="scrollToCFRow('lRep')" onblur="cfRowBlur()" type="number" value="${newFrom}" min="1" max="50" oninput="live()"><span class="sl">年目〜</span></div>
+    <div class="suf"><input class="inp amt-inp" id="rsr-${p}-${id}" onfocus="scrollToCFRow('lRep')" onblur="cfRowBlur()" type="number" value="${newRate}" min="0" max="15" step="0.01" oninput="live()"><span class="sl">%</span></div>
+    <button class="btn-rm" onclick="rmPairRate('${p}',${id});rateStepChanged()">×</button>`;
   $(`rate-${p}-cont`).appendChild(el);
-  if((p==='h'?rHCnt:rWCnt)>=5)$(`btn-add-rate-${p}`).style.display='none';
+  _syncRateUI(p);
+  return id;
 }
-function rmPairRate(p,id){$(`rs-${p}-${id}`)?.remove();if(p==='h')rHCnt--;else rWCnt--;$(`btn-add-rate-${p}`).style.display=''}
+function rmPairRate(p,id){$(`rs-${p}-${id}`)?.remove();_syncRateUI(p)}
 function getPairRates(p){
   const s=[{from:0,rate:fv(`rate-${p}-base`)}];
   document.querySelectorAll(`[id^="rsf-${p}-"]`).forEach(el=>{
