@@ -564,6 +564,31 @@ const SCENARIOS = {
     addSwapEvent({age:42,sell:4500,price:6000,down:800,cost:200,move:100,loanAmt:5200,loanYrs:30,loanRate:1.0});
     addSwapEvent({age:62,sell:5000,price:3000,down:2500,cost:100,move:50,loanMode:'pair',loanAmtH:300,loanYrsH:10,loanRateH:1.5,loanAmtW:200,loanYrsW:10,loanRateW:1.5});
   },
+  // 買い替え（v666）: 新居の修繕積立金・固定資産税・管理費を使う／控除期間中に売ったら前の家の控除を止める
+  'S16_買い替え_控除期間中_新居の維持費': function(){
+    const $=id=>document.getElementById(id);
+    setType('mansion');
+    setFundingMode('detail'); setLoanCategory('standard'); setLoanMode('single');
+    $('house-price').value=4500; $('down-payment').value=500; $('house-cost').value=200;
+    setCostType('cash'); setDownType('own');
+    $('loan-yrs').value=35; $('rate-base').value=0.5;
+    if(typeof syncRateBase==='function')syncRateBase();
+    $('sqm').value=70; $('prop-tax').value=12; $('mgmt-fee').value=15000;
+    calcLoanAmt();
+    addSwapEvent({age:38,sell:4200,price:5500,down:800,cost:150,move:100,loanAmt:4700,loanYrs:30,loanRate:1.1,rep:30,ptx:18,mgmt:22000});
+  },
+  'S17_買い替え_戸建てへ_維持費0': function(){
+    const $=id=>document.getElementById(id);
+    setType('mansion');
+    setFundingMode('detail'); setLoanCategory('standard'); setLoanMode('single');
+    $('house-price').value=4500; $('down-payment').value=500; $('house-cost').value=200;
+    setCostType('cash'); setDownType('own');
+    $('loan-yrs').value=35; $('rate-base').value=0.5;
+    if(typeof syncRateBase==='function')syncRateBase();
+    $('sqm').value=70; $('prop-tax').value=12; $('mgmt-fee').value=15000;
+    calcLoanAmt();
+    addSwapEvent({age:50,sell:3500,price:4000,down:1500,cost:150,move:100,loanAmt:2500,loanYrs:20,loanRate:1.3,rep:0,ptx:15,mgmt:0});
+  },
   'S12_取崩し発生で積立をやめる': function(){
     // S8と同じ家計で「取崩し発生で積立をやめる」（初期値）：最初に足りなくなった年から積立0
     const $=id=>document.getElementById(id);

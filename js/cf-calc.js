@@ -948,6 +948,8 @@ function render(){
 
   for(let i=0;i<totalYrs;i++){
     const yr=cYear+i, ha=hAge+i, wa=wAge+i;
+    // ★ v666: この年までに実行済みの最新の買い替え（無ければ null）。住宅ローン控除・管理費の判定に使う
+    let _swDone=null; swapEvents.forEach(sw=>{ if(sw.age>0 && sw.age<=ha) _swDone=sw; });
     const active=i>=delivery, lcYr=i-delivery;
     let dcReceiptH=0,dcReceiptW=0,idecoReceiptH=0,idecoReceiptW=0; // DC/iDeCo受取額（ご主人/奥様別）
     R.yr.push(yr);R.hA.push(ha);R.wA.push(wa);
@@ -1475,6 +1477,13 @@ function render(){
         _lctrlBd.hMatLeave=!!_wBorrowLeave;
       }
     }
+    // ★ v666: 買い替えで売った家の住宅ローン控除は、買い替えた年の分から受けられない（年末に住んでいないため）。
+    //   買い替えの前の年の分は、翌年＝買い替えの年のセルに今までどおり入る。
+    //   自由入力のときは入力した金額をそのまま使う（新居の控除を手で入れられるように）。
+    if(_swDone && _lctrlDedMode!=='manual'){
+      lc2=0;
+      _lctrlBd.soldBySwap=true; _lctrlBd.swapAge=_swDone.age; _lctrlBd.calcAmount=0;
+    }
     if(_lctrlDedMode!=='manual'){
       // 元の自動計算値を breakdown に保存（Pass2 の override 上書きに影響されない）
       _lctrlBd.autoValue=ri(lc2);
@@ -1807,6 +1816,12 @@ function render(){
         }
       }
     }
+    // ★ v666: 買い替え後の管理費（マンション）。生活費に入っている今の管理費を、新居の金額に置き換える（差額を足し引き）。
+    //   空欄なら今の家のまま。円/月 → 万円/年
+    if(_swDone && _swDone.mgmt!==null && _swDone.mgmt!==undefined){
+      const _curMgmt=isM?(fv('mgmt-fee')||0):0;
+      lcVal=Math.max(0,ri(lcVal+(_swDone.mgmt-_curMgmt)*12/10000));
+    }
     R.lc.push(lcVal);
     // ─── 有価証券積立額（積立型のみ・解約前年まで）を支出計上（個別行） ───
     if(!R.secInvestRows)R.secInvestRows=[];
@@ -2059,8 +2074,12 @@ function render(){
 
     // ─── 住宅固有 ───
     const el2=Math.max(1,lcYr+1);
-    R.rep.push(active&&isM?getRepFund(sqm,el2):0);
-    const ptxV=active?(lcYr<taxRed?ri(propTax*0.5):ri(propTax)):0;
+    // ★ v666: 買い替え後は、新居の修繕積立金・固定資産税の欄に金額があればそれを使う（空欄なら今の家のまま）
+    let _repV=active&&isM?getRepFund(sqm,el2):0;
+    if(_activeSwap && _activeSwap.rep!==null && _activeSwap.rep!==undefined) _repV=ri(_activeSwap.rep);
+    R.rep.push(_repV);
+    let ptxV=active?(lcYr<taxRed?ri(propTax*0.5):ri(propTax)):0;
+    if(_activeSwap && _activeSwap.ptx!==null && _activeSwap.ptx!==undefined) ptxV=ri(_activeSwap.ptx);
     R.ptx.push(ptxV);
     const furnCycle=ivd('furn-cycle',10);
     const furnCost=ivd('furn-cost',80);

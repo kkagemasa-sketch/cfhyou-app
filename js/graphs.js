@@ -171,7 +171,7 @@ function renderGraphs(R,disp,isM,total,hAge){
   const ds4=[{label:'生活費',data:R.lc.slice(0,n),backgroundColor:'rgba(37,99,235,.55)'}];
   if(R.lRep.some(v=>v>0))ds4.push({label:'ローン返済',data:R.lRep.slice(0,n),backgroundColor:'rgba(124,58,237,.55)'});
   if(eduSum.some(v=>v>0))ds4.push({label:'教育費',data:eduSum,backgroundColor:'rgba(217,119,6,.65)'});
-  if(isM&&R.rep.some(v=>v>0))ds4.push({label:'修繕積立金',data:R.rep.slice(0,n),backgroundColor:'rgba(8,145,178,.55)'});
+  if(R.rep.some(v=>v>0))ds4.push({label:'修繕積立金',data:R.rep.slice(0,n),backgroundColor:'rgba(8,145,178,.55)'});
   if(secInvSum.some(v=>v>0))ds4.push({label:'投資額',data:secInvSum,backgroundColor:'rgba(5,150,105,.55)'});
   if(otherExp.some(v=>v>0))ds4.push({label:'その他',data:otherExp,backgroundColor:'rgba(107,114,128,.45)'});
   // Chart5: 収入内訳（可変系列）

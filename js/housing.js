@@ -394,12 +394,12 @@ function addSwapEvent(data){
       </div>
     </div>
     <div class="g3" style="margin-top:6px">
-      <div class="fg"><label class="lbl" style="font-size:9px">新居 修繕費（年）任意</label>
-        <div class="suf"><input class="inp amt-inp" id="sw-${id}-rep" type="number" value="${d.rep||''}" placeholder="空欄=現住継続" min="0" oninput="live()"><span class="sl">万円/年</span></div></div>
+      <div class="fg"><label class="lbl" style="font-size:9px">新居 修繕積立金（年）任意</label>
+        <div class="suf"><input class="inp amt-inp" id="sw-${id}-rep" type="number" value="${d.rep??''}" placeholder="空欄=現住継続" min="0" oninput="live()"><span class="sl">万円/年</span></div></div>
       <div class="fg"><label class="lbl" style="font-size:9px">新居 固定資産税 任意</label>
-        <div class="suf"><input class="inp amt-inp" id="sw-${id}-ptx" type="number" value="${d.ptx||''}" placeholder="空欄=現住継続" min="0" step="0.1" oninput="live()"><span class="sl">万円/年</span></div></div>
+        <div class="suf"><input class="inp amt-inp" id="sw-${id}-ptx" type="number" value="${d.ptx??''}" placeholder="空欄=現住継続" min="0" step="0.1" oninput="live()"><span class="sl">万円/年</span></div></div>
       <div class="fg"><label class="lbl" style="font-size:9px">管理費（マンション）任意</label>
-        <div class="suf"><input class="inp amt-inp" id="sw-${id}-mgmt" type="number" value="${d.mgmt||''}" placeholder="空欄=現住継続" min="0" oninput="live()"><span class="sl">円/月</span></div></div>
+        <div class="suf"><input class="inp amt-inp" id="sw-${id}-mgmt" type="number" value="${d.mgmt??''}" placeholder="空欄=現住継続" min="0" oninput="live()"><span class="sl">円/月</span></div></div>
     </div>
     <div style="margin-top:6px">
       <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px">
@@ -440,6 +440,7 @@ function getSwapEvents(){
     //   「3」として読まれ、売却額・新居価格・借入額などが1000分の1になってCF表に反映されなかった
     const _v=(suf)=>String(document.getElementById(`sw-${id}-${suf}`)?.value||'').replace(/,/g,'');
     const _isPair=document.getElementById(`sw-${id}-loan-pair`)?.classList.contains('on');
+    const _opt=(suf)=>{const t=_v(suf).trim();if(t==='')return null;const n=parseFloat(t);return isFinite(n)&&n>=0?n:null;};
     out.push({
       id, age:parseInt(_v('age'))||0,
       sell:parseFloat(_v('sell'))||0,
@@ -457,9 +458,10 @@ function getSwapEvents(){
       loanAmtW:parseFloat(_v('loanAmtW'))||0,
       loanYrsW:parseInt(_v('loanYrsW'))||0,
       loanRateW:parseFloat(_v('loanRateW'))||0,
-      rep:parseFloat(_v('rep'))||null,
-      ptx:parseFloat(_v('ptx'))||null,
-      mgmt:parseFloat(_v('mgmt'))||null,
+      // ★ v666: 空欄＝今の家の金額のまま（null）。0 を入れたら「0円になる」（マンション→戸建てで修繕積立金・管理費が無くなる等）
+      rep:_opt('rep'),
+      ptx:_opt('ptx'),
+      mgmt:_opt('mgmt'),
       lctrl:!!document.getElementById(`sw-${id}-lctrl`)?.checked
     });
   });

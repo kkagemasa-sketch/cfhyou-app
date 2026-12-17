@@ -78,6 +78,7 @@
       let reason = '控除対象外';
       if(bd){
         if(bd.mode === 'manual')      reason = '手動入力（0円）';
+        else if(bd.soldBySwap)         reason = `買い替え（${bd.swapAge||'?'}歳）で前の家を売ったため、前の家の控除は終わりです`;
         else if(!bd.inPeriod)          reason = `控除期間（${bd.totalYrs||'?'}年）を終了しています`;
         else if(!bd.hasLoan)           reason = 'ローン残高がない';
         else if(!bd.hasLimit)          reason = '対象外の入居年・住宅種別';

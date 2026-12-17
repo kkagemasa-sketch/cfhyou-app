@@ -1790,7 +1790,7 @@ async function exportExcel(){
   if(R.swapPayoff&&R.swapPayoff.some(v=>v>0)) addE('旧ローン一括返済',R.swapPayoff,'swapPayoff');
   if(R.swapTax&&R.swapTax.some(v=>v>0)) addE('譲渡所得税',R.swapTax,'swapTax');
   if(R.swapBuy&&R.swapBuy.some(v=>v>0)) addE('新居買付費用',R.swapBuy,'swapBuy');
-  if(isM)addE(_rl('rep','修繕積立金'),R.rep,'rep');
+  if(isM||(R.rep&&R.rep.some(v=>v>0)))addE(_rl('rep','修繕積立金'),R.rep,'rep');
   addE(_rl('ptx','固定資産税'),R.ptx,'ptx');addE(_rl('furn','家具家電買替'),R.furn,'furn');
   addE(_rl('senyu',isM?'専有部分修繕費':'修繕費'),R.senyu,'senyu');
   if(R.retireTax&&R.retireTax.some(v=>v>0))addE(_rl('retireTax','退職後の税・社保'),R.retireTax,'retireTax');

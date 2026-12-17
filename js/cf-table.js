@@ -491,7 +491,7 @@ function renderTable(R,total,disp,cLbls,cYear,loanAmt,isM,hAge,retAge,children,d
   if(R.swapPayoff&&R.swapPayoff.some(v=>v>0))h+=eRow('旧ローン一括返済',R.swapPayoff,'swapPayoff');
   if(R.swapTax&&R.swapTax.some(v=>v>0))h+=eRow('譲渡所得税',R.swapTax,'swapTax');
   if(R.swapBuy&&R.swapBuy.some(v=>v>0))h+=eRow('新居買付費用',R.swapBuy,'swapBuy');
-  if(isM)h+=eRow('修繕積立金',R.rep,'rep');
+  if(isM||(R.rep&&R.rep.some(v=>v>0)))h+=eRow('修繕積立金',R.rep,'rep'); // v666: 戸建て→買い替え先がマンションのときも行を出す
   h+=eRow('固定資産税',R.ptx,'ptx')+eRow('家具家電買替',R.furn,'furn')+eRow(isM?'専有部分修繕費':'修繕費',R.senyu,'senyu');
   // 退職後の税・社保（退職翌年の住民税・国民年金保険料・国保概算）— 値がある年のみ表示
   if(R.retireTax&&R.retireTax.slice(0,disp).some(v=>v>0))h+=eRow('退職後の税・社保',R.retireTax,'retireTax');
