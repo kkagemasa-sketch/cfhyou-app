@@ -431,8 +431,12 @@ function formatAmtInputs(){
     // focus時：数値に戻す
     el.addEventListener('focus',function(){
       if(this.type==='text'&&this._rawValue!==undefined){
+        // ★ v664: 裏の値が今の表示と合っているときだけ使う。合わない（CF表の切替・読込などで
+        //   表示だけ書き換わった）ときは、表示されている値をそのまま使う
+        const fresh=amtRawFresh(this);
+        const shown=String(this.value).replace(/,/g,'');
         this.type='number';
-        this.value=this._rawValue;
+        this.value=(fresh!==undefined)?fresh:shown;
         delete this._rawValue;
       }
     });

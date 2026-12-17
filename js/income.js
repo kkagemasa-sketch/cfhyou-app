@@ -527,7 +527,7 @@ function updateIncomeStepSummary(id){
   if(!el)return;
   const summaryEl=document.getElementById(`${id}-summary`);
   if(!summaryEl)return;
-  const _v=(suf)=>{const e=document.getElementById(`${id}-${suf}`);if(!e)return'';return (e._rawValue!==undefined?e._rawValue:e.value)||'';};
+  const _v=(suf)=>{const e=document.getElementById(`${id}-${suf}`);if(!e)return'';const _fr=amtRawFresh(e);return (_fr!==undefined?_fr:e.value)||'';};
   const from=_v('from'), to=_v('to');
   const isPct=document.getElementById(`${id}-mode-pct`)?.classList.contains('on');
   let amtPart='';
@@ -602,7 +602,7 @@ window.collapseAllIncomeSteps=collapseAllIncomeSteps;
 // カンマ付きamt-inp対応：_rawValueがあればそちらを使う
 function _amtVal(el){
   if(!el)return 0;
-  if(el._rawValue!==undefined)return el._rawValue;
+  const _fr=amtRawFresh(el); if(_fr!==undefined)return _fr; // ★ v664: 表示と食い違う古い裏の値は使わない
   return parseFloat(String(el.value).replace(/,/g,''))||0;
 }
 function calcStepHint(id){

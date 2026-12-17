@@ -205,6 +205,43 @@ function pageRunCombo(combo){
     if(leakFails.length){ bad++; console.log('❌ CF表間干渉テスト(複製→片方編集→切替): '+leakFails.join(' / ')); }
     else console.log('  ✓ CF表間干渉テスト(複製→片方編集→切替): Bは無傷');
 
+    // ── 金額欄の「裏の値」残留テスト（v664） ──
+    // 再現: Aで物件価格5000を入れて欄を離れる(カンマ表示)→複製してB→Bで8000に変えて欄を離れる
+    //       →Aへ戻る→物件価格の欄をクリック。過去バグ: クリックした瞬間にBの8000に化け、Aに8000が保存された。
+    const rawLeak=await page.evaluate(function(){
+      const $=id=>document.getElementById(id);
+      const typeIn=(id,v)=>{const e=$(id);e.dispatchEvent(new Event('focus'));e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('blur'));};
+      scenarios=[{id:1,name:'CF表1',data:null}];activeScenarioId=1;scenarioCnt=1;
+      _resetSheetState(); _cfStartYear=2026;
+      $('husband-age').value=30; $('wife-age').value=29;
+      setFundingMode('detail'); setLoanCategory('standard'); setLoanMode('single');
+      if(typeof formatAmtInputs==='function')formatAmtInputs();
+      typeIn('house-price',5000); typeIn('down-payment',500);
+      execAddScenario(true);
+      typeIn('house-price',8000); typeIn('down-payment',900);
+      switchScenarioAndShow(scenarios[0].id);
+      const shownBefore=$('house-price').value;
+      $('house-price').dispatchEvent(new Event('focus')); const afterFocus=$('house-price').value; $('house-price').dispatchEvent(new Event('blur'));
+      $('down-payment').dispatchEvent(new Event('focus')); const downFocus=$('down-payment').value; $('down-payment').dispatchEvent(new Event('blur'));
+      switchScenarioAndShow(scenarios[1].id);
+      const savedA=scenarios[0].data.fields['house-price'], bPrice=String($('house-price').value).replace(/,/g,'');
+      // 同じCF表の中: 「戻る」相当（値だけ書き換え）でも古い値に化けないこと
+      typeIn('house-cost',300); $('house-cost').value='120'; $('house-cost').dispatchEvent(new Event('focus')); const sameSheet=$('house-cost').value; $('house-cost').dispatchEvent(new Event('blur'));
+      // 小数の精度は落とさないこと（表示は 0.123 でも中身は 0.12345 のまま）
+      typeIn('house-cost',0.12345); $('house-cost').dispatchEvent(new Event('focus')); const prec=$('house-cost').value; $('house-cost').dispatchEvent(new Event('blur'));
+      scenarios=[{id:1,name:'CF表1',data:null}];activeScenarioId=1;scenarioCnt=1;
+      return {shownBefore,afterFocus,downFocus,savedA,bPrice,sameSheet,prec};
+    });
+    const rawFails=[];
+    if(String(rawLeak.afterFocus)!=='5000')rawFails.push(`Aの物件価格をクリックすると${rawLeak.afterFocus}になる(正:5000)`);
+    if(String(rawLeak.downFocus)!=='500')rawFails.push(`Aの頭金をクリックすると${rawLeak.downFocus}になる(正:500)`);
+    if(String(rawLeak.savedA)!=='5000')rawFails.push(`Aの保存値が${rawLeak.savedA}(正:5000)`);
+    if(String(rawLeak.bPrice)!=='8000')rawFails.push(`Bの物件価格が${rawLeak.bPrice}(正:8000)`);
+    if(String(rawLeak.sameSheet)!=='120')rawFails.push(`値だけ書き換えた欄をクリックすると${rawLeak.sameSheet}(正:120)`);
+    if(String(rawLeak.prec)!=='0.12345')rawFails.push(`小数の精度が落ちた(${rawLeak.prec})`);
+    if(rawFails.length){ bad++; console.log('❌ 金額欄の裏の値 残留テスト(複製→変更→切替→クリック): '+rawFails.join(' / ')); }
+    else console.log('  ✓ 金額欄の裏の値 残留テスト(複製→変更→切替→クリック): 前のCF表の値に化けない');
+
     // ── 入力パネル表示の状態遷移テスト ──
     // 過去バグ: 通常時に◀で隠した後に全画面へ入ると、▶を押してもパネルが出なかった
     const panel=await page.evaluate(()=>{

@@ -50,6 +50,19 @@ function calcKoseiForSurvP(person, startAge, deathAge, fallbackPension, kisoAmt,
   return Math.max(0,fallbackPension-kisoAmt);
 }
 // 空欄→デフォルト値、0を明示入力→0を返す（隠れた初期値問題の対策）
+// ★ v664: 金額欄(.amt-inp)の「裏の値」(_rawValue) が今の表示と合っているときだけ返す。
+//   金額欄は欄を離れるとカンマ表示(例 "8,000")に変わり、元の数値を _rawValue に覚える。
+//   その後プログラムが value を書き換える（CF表の切替・読込・新規作成・「戻る」）と、表示は新しい値なのに
+//   _rawValue だけ前の値のまま残り、欄をクリックした瞬間に前のCF表（前のお客様）の値に戻っていた。
+//   表示と食い違う _rawValue は古いものとして使わない（undefined を返す → 呼び出し側は表示の値を読む）。
+function amtRawFresh(el){
+  if(!el||el._rawValue===undefined||el._rawValue===null)return undefined;
+  const n=Number(el._rawValue);
+  if(!isFinite(n))return undefined;
+  const shown=String(el.value);
+  if(shown===n.toLocaleString()||shown===String(el._rawValue))return el._rawValue;
+  return undefined;
+}
 function ivd(id,def){const el=$(id);if(!el||el.value==='')return def;return parseInt(String(el.value).replace(/,/g,''))||0;}
 function fvd(id,def){const el=$(id);if(!el||el.value==='')return def;return parseFloat(String(el.value).replace(/,/g,''))||0;}
 

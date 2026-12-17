@@ -193,7 +193,7 @@ function _collectDynamic(){
   const _rawVal = (id)=>{
     const el = document.getElementById(id);
     if(!el) return '';
-    if(el._rawValue!==undefined && el._rawValue!==null) return String(el._rawValue);
+    const _fr=amtRawFresh(el); if(_fr!==undefined) return String(_fr); // ★ v664: 表示と食い違う古い裏の値は使わない
     return String(el.value||'').replace(/,/g,'');
   };
   d.securities=[];
