@@ -1982,6 +1982,8 @@ function render(){
       } else {
         if(_yrOff<_activeSwap.loanYrs && _activeSwap.loanAmt>0)
           lRep=ri(mpay(_activeSwap.loanAmt,_activeSwap.loanYrs,_activeSwap.loanRate)*12);
+        // ★ v665: 元がペアローンの表は「ご主人様／奥様」の2行で出すため、単独の新ローンはご主人様の行に載せる（行が0のままで見えなくなるのを防ぐ）
+        if(pairLoanMode) _lRepH=lRep;
       }
     } else if(_flatPair){
       if(active){
@@ -2010,9 +2012,10 @@ function render(){
     R.lRep.push(lRep);R.lRepH.push(_lRepH);R.lRepW.push(_lRepW);
     // ★ 繰上返済の支出計上（実行年に元本充当分を支出）
     {
-      const _ppExpS=(!pairLoanMode&&_ppS&&active)?(_ppS.prepayOut[lcYr]||0):0;
-      const _ppExpH=(pairLoanMode&&_ppH&&active)?(_ppH.prepayOut[lcYr]||0):0;
-      const _ppExpW=(pairLoanMode&&_ppW&&active)?(_ppW.prepayOut[lcYr]||0):0;
+      // ★ v665: 買い替え後は旧ローンを一括返済済みなので、旧ローンの繰上返済は計上しない
+      const _ppExpS=(!_useSwapLoan&&!pairLoanMode&&_ppS&&active)?(_ppS.prepayOut[lcYr]||0):0;
+      const _ppExpH=(!_useSwapLoan&&pairLoanMode&&_ppH&&active)?(_ppH.prepayOut[lcYr]||0):0;
+      const _ppExpW=(!_useSwapLoan&&pairLoanMode&&_ppW&&active)?(_ppW.prepayOut[lcYr]||0):0;
       R.prepayExpH.push(ri(_ppExpH));
       R.prepayExpW.push(ri(_ppExpW));
       R.prepayExp.push(ri(_ppExpS)+ri(_ppExpH)+ri(_ppExpW));
@@ -2024,30 +2027,15 @@ function render(){
       const sw=_swapAtThisYear;
       _swSell=sw.sell;
       // 旧ローン残債（買い替え年時点の残債）
-      // 簡略：原ローンか前回 swap のローンを使用
-      const prevIdx=swapEvents.findIndex(s=>s===sw);
-      if(prevIdx===0){
-        // 初回 swap：原ローンの残債
-        const _origYrs=loanYrs; const _origAmt=loanAmt;
-        const _yrsLapsed=ha-(hAge+delivery); // ★ A1修正: 同上、cYear-1 は不要
-        const _origRate=effRate(_yrsLapsed,eRates)*100;  // %表記
-        if(_yrsLapsed>0 && _yrsLapsed<_origYrs && _origAmt>0){
-          _swPayoff = lbal(_origAmt,_origYrs,_origRate,_yrsLapsed);
-        }
-      } else {
-        // 2回目 swap：前回 swap のローンの残債
-        const prev=swapEvents[prevIdx-1];
-        const _yrsLapsed=ha-prev.age;
-        if(prev.loanMode==='pair'){
-          let bal=0;
-          if(_yrsLapsed>0 && _yrsLapsed<prev.loanYrsH && prev.loanAmtH>0)
-            bal+=lbal(prev.loanAmtH,prev.loanYrsH,prev.loanRateH,_yrsLapsed);
-          if(_yrsLapsed>0 && _yrsLapsed<prev.loanYrsW && prev.loanAmtW>0)
-            bal+=lbal(prev.loanAmtW,prev.loanYrsW,prev.loanRateW,_yrsLapsed);
-          _swPayoff=bal;
-        } else if(_yrsLapsed>0 && _yrsLapsed<prev.loanYrs && prev.loanAmt>0){
-          _swPayoff=lbal(prev.loanAmt,prev.loanYrs,prev.loanRate,_yrsLapsed);
-        }
+      // ★ v665: CF表の「ローン残高」行の前年末の数字をそのまま一括返済額にする。
+      //   以前は ①金利を100倍して計算していた（0.8%→80%）ため借入額とほぼ同額になっていた
+      //   ②単独ローン・元利均等・金利一定の式だけで、ペアローン／フラット35／元金均等／金利変更／繰上返済を見ていなかった
+      //   → 表の残高と一括返済額が合わなかった。買い替えの年は年初に旧ローンを完済し、その年から新ローンを返す扱い。
+      if(i>0){
+        _swPayoff=ri(R.lBal[i-1]||0);
+      }else{
+        // 表の1年目に買い替える場合: 前年末の残高が表に無いので、借入額をそのまま返す
+        _swPayoff=ri(_flatPair?(_fhAmt+_fwAmt):(pairLoanMode?(lhAmt+lwAmt):loanAmt));
       }
       // 譲渡所得税（簡易：3000万円特別控除 + 長期/短期判定）
       const _origPrice=_swapPurchaseInfo.origPrice;
@@ -2862,7 +2850,19 @@ function render(){
     R.totalAssetBase.push(R.sav[i]+ri(finAssetValBase));
     let lb=0,_lbH=0,_lbW=0;
     // ★ 繰上返済スケジュールがあれば逐次計算の年末残高を使用
-    if(_flatPair){
+    if(_useSwapLoan){
+      // ★ v665: 買い替え後は新ローンの年末残高（以前は売ったはずの旧ローンの残高が出続けていた）
+      const _yo=ha-_activeSwap.age;
+      const _nb=(a,y,r)=>(a>0&&y>0&&_yo<y)?lbal(a,y,r,_yo+1):0;
+      if(_activeSwap.loanMode==='pair'){
+        _lbH=ri(_nb(_activeSwap.loanAmtH,_activeSwap.loanYrsH,_activeSwap.loanRateH));
+        _lbW=ri(_nb(_activeSwap.loanAmtW,_activeSwap.loanYrsW,_activeSwap.loanRateW));
+        lb=_lbH+_lbW;
+      }else{
+        lb=ri(_nb(_activeSwap.loanAmt,_activeSwap.loanYrs,_activeSwap.loanRate));
+        if(pairLoanMode)_lbH=lb; // ペア表示の表ではご主人様の行に載せる
+      }
+    }else if(_flatPair){
       if(active){
         _lbH=_fhAmt>0?ri(_ppH?(_ppBal(_ppH,_fhAmt,lcYr+1)||0):(lcYr<_fhYrs?(_fhType==='equal_payment'?lbal(_fhAmt,_fhYrs,effRate(lcYr,_flatRates),lcYr+1):lbal_gankin(_fhAmt,_fhYrs,lcYr+1)):0)):0;
         _lbW=_fwAmt>0?ri(_ppW?(_ppBal(_ppW,_fwAmt,lcYr+1)||0):(lcYr<_fwYrs?(_fwType==='equal_payment'?lbal(_fwAmt,_fwYrs,effRate(lcYr,_flatRates),lcYr+1):lbal_gankin(_fwAmt,_fwYrs,lcYr+1)):0)):0;

@@ -1880,7 +1880,7 @@ async function exportExcel(){
   if(pairLoanMode&&!_isSingle_e){
     if(R.lBalH&&R.lBalH.some(v=>v>0))push(['ローン残高(ご主人様)','',...R.lBalH.slice(0,disp).map(v=>ri(v)),''],'loan');
     if(R.lBalW&&R.lBalW.some(v=>v>0))push(['ローン残高(奥様)','',...R.lBalW.slice(0,disp).map(v=>ri(v)),''],'loan');
-  } else if(loanAmtV>0){
+  } else if(loanAmtV>0||(R.lBal&&R.lBal.some(v=>v>0))){
     // フラット35単独/連帯債務にも対応（loanAmtVは _isFlat_e/pairLoanMode を加味して取得済）
     push(['ローン残高','',...R.lBal.slice(0,disp).map(v=>ri(v)),''],'loan');
   }

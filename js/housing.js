@@ -436,7 +436,9 @@ function getSwapEvents(){
   document.querySelectorAll('#swap-events-cont .swap-event').forEach(card=>{
     const m=card.id.match(/^swap-(\d+)$/);if(!m)return;
     const id=m[1];
-    const _v=(suf)=>document.getElementById(`sw-${id}-${suf}`)?.value||'';
+    // ★ v665: 金額欄は欄を離れると「3,500」のようにカンマ付き表示になる。カンマを外さずに数値化すると
+    //   「3」として読まれ、売却額・新居価格・借入額などが1000分の1になってCF表に反映されなかった
+    const _v=(suf)=>String(document.getElementById(`sw-${id}-${suf}`)?.value||'').replace(/,/g,'');
     const _isPair=document.getElementById(`sw-${id}-loan-pair`)?.classList.contains('on');
     out.push({
       id, age:parseInt(_v('age'))||0,

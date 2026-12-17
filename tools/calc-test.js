@@ -537,6 +537,33 @@ const SCENARIOS = {
     setRTab('cf'); mgQA_addTab('h','dis1'); const t=mgQA_tabs[mgQA_tabs.length-1];
     Object.assign(t.state,{deathYear:3,stopInv:true}); mgQA_calcAndRender(t,true);
   },
+  // 買い替え（v665）: 金額欄がカンマ付き表示でも正しく読むこと・旧ローン一括返済＝前年末のローン残高・
+  // 買い替え後はローン残高行が新ローンの残高になること
+  'S14_買い替え_45歳_カンマ表示': function(){
+    const $=id=>document.getElementById(id);
+    setFundingMode('detail'); setLoanCategory('standard'); setLoanMode('single');
+    $('house-price').value=4500; $('down-payment').value=500; $('house-cost').value=200;
+    setCostType('cash'); setDownType('own');
+    $('loan-yrs').value=35; $('rate-base').value=0.5;
+    if(typeof syncRateBase==='function')syncRateBase();
+    calcLoanAmt();
+    addSwapEvent({age:45,sell:4000,price:6000,down:1000,cost:200,move:100,loanAmt:5000,loanYrs:30,loanRate:1.2});
+    const card=[...document.querySelectorAll('#swap-events-cont .swap-event')].pop(); const sid=card.id.split('-')[1];
+    // 欄を離れた後の表示（カンマ付きの文字）にしておく
+    [['sell','4,000'],['price','6,000'],['down','1,000'],['loanAmt','5,000']].forEach(([k,v])=>{const e=$(`sw-${sid}-${k}`); e.type='text'; e.value=v;});
+  },
+  'S15_ペアローン_買い替え2回': function(){
+    const $=id=>document.getElementById(id);
+    setFundingMode('detail'); setLoanCategory('standard'); setLoanMode('pair');
+    $('house-price').value=5000; $('down-payment').value=500; $('house-cost').value=0;
+    setCostType('cash'); setDownType('own');
+    $('loan-h-amt').value=3000; $('loan-w-amt').value=1500;
+    $('loan-h-yrs').value=35; $('loan-w-yrs').value=30;
+    $('rate-h-base').value=0.6; $('rate-w-base').value=0.7;
+    calcLoanAmt();
+    addSwapEvent({age:42,sell:4500,price:6000,down:800,cost:200,move:100,loanAmt:5200,loanYrs:30,loanRate:1.0});
+    addSwapEvent({age:62,sell:5000,price:3000,down:2500,cost:100,move:50,loanMode:'pair',loanAmtH:300,loanYrsH:10,loanRateH:1.5,loanAmtW:200,loanYrsW:10,loanRateW:1.5});
+  },
   'S12_取崩し発生で積立をやめる': function(){
     // S8と同じ家計で「取崩し発生で積立をやめる」（初期値）：最初に足りなくなった年から積立0
     const $=id=>document.getElementById(id);
